@@ -18,6 +18,9 @@ dies, which requests carry it, whether page scripts can read it. Crumbwell reads
 all of that the way a browser does and tells you where a line is weaker than it
 looks.
 
+Paste one `Set-Cookie` line or several (one per line, the way a real response
+lists them) and Crumbwell reads each cookie into its own card.
+
 ## What it shows
 
 - The cookie field by field: name (with any `__Host-`/`__Secure-` prefix),
