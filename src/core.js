@@ -272,9 +272,29 @@
     return out;
   }
 
+  // A real HTTP response often sets several cookies, one Set-Cookie line each.
+  // Split a pasted block into those lines (ignoring blanks and anything that is
+  // plainly not a cookie) and inspect each. A single line comes back as a list of
+  // one, so the page has one path to render.
+  function splitLines(text) {
+    return String(text == null ? "" : text).split(/\r?\n/)
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) {
+        if (s === "") return false;
+        return /^set-cookie\s*:/i.test(s) || s.indexOf("=") !== -1;
+      });
+  }
+  function inspectAll(text, nowMs) {
+    var lines = splitLines(text);
+    if (!lines.length) return [];
+    return lines.map(function (line) { return inspect(line, nowMs); });
+  }
+
   return {
     parse: parse,
     inspect: inspect,
+    inspectAll: inspectAll,
+    splitLines: splitLines,
     lifetime: lifetime,
     effectiveSameSite: effectiveSameSite,
     byteLength: byteLength,
