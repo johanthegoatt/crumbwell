@@ -68,6 +68,16 @@ code, pre, .line { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, m
 .s-info { color: var(--soft); background: var(--code-bg); }
 .s-bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, transparent); }
 
+.hint { margin: 0.7rem 0 0; color: var(--soft); font-size: 0.86rem; }
+.hint code { background: var(--code-bg); padding: 0.03em 0.3em; border-radius: 5px; }
+.count { margin-left: auto; font-weight: 700; font-size: 0.82rem; color: var(--soft); background: var(--code-bg); padding: 0.2rem 0.6rem; border-radius: 999px; }
+
+.results { max-width: 920px; margin: 0 auto; padding: 0 1.2rem; display: grid; gap: 1rem; }
+.card { padding: 1rem 1.2rem; }
+.card-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--line); }
+.card-name code { font-size: 0.98rem; font-weight: 700; word-break: break-all; }
+.card-head .status { margin-left: auto; }
+
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
 @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
 

@@ -23,22 +23,14 @@
     <div class="row">
       <button type="button" class="btn" id="sample">Use a sample</button>
       <button type="button" class="btn ghost" id="sample-bad">A risky one</button>
+      <button type="button" class="btn ghost" id="sample-many">A few at once</button>
       <button type="button" class="btn ghost" id="clear">Clear</button>
-      <span id="status" class="status" hidden></span>
+      <span id="count" class="count" hidden></span>
     </div>
+    <p class="hint">Paste one <code>Set-Cookie</code> line, or several (one per line) to check a whole response at once.</p>
   </section>
 
-  <section class="panel two">
-    <div class="half">
-      <h2>The cookie</h2>
-      <dl id="breakdown" class="breakdown" hidden></dl>
-    </div>
-    <div class="half">
-      <h2>Flags</h2>
-      <ul id="warnings" class="warnings" aria-live="polite" hidden></ul>
-      <p id="allclear" class="allclear" hidden>Nothing to flag. This cookie is set about as tightly as it gets.</p>
-    </div>
-  </section>
+  <div id="results" class="results" aria-live="polite"></div>
 
   <section class="panel cheat">
     <h2>What each attribute does</h2>
