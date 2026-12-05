@@ -1,0 +1,8 @@
+{
+  "name": "crumbwell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paste a Set-Cookie header and Crumbwell pulls it apart, works out when it expires, and flags the settings that bite: SameSite=None without Secure, a session cookie with no HttpOnly, broken __Host-/__Secure- prefixes, CHIPS without Secure. Runs in the browser. With Crumb.",
+  "scripts": { "test": "node --test" },
+  "license": "MIT"
+}
