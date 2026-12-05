@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Crumbwell — read a Set-Cookie header and spot the weak settings</title>
+<meta name="description" content="Paste a Set-Cookie header and Crumbwell pulls it apart, tells you when it expires, and flags the settings that bite: SameSite=None without Secure, a session cookie with no HttpOnly, broken __Host-/__Secure- prefixes, and more. Runs in your browser. With Crumb." />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23cf9b54'/%3E%3Ccircle cx='12' cy='13' r='2' fill='%235a3a1a'/%3E%3Ccircle cx='20' cy='18' r='2.2' fill='%235a3a1a'/%3E%3Ccircle cx='15' cy='21' r='1.6' fill='%235a3a1a'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="top">
+  <h1>Crumbwell</h1>
+  <p class="lede">Paste a <code>Set-Cookie</code> header. Crumbwell pulls it apart, works out when it expires, and flags the settings that bite, from <code>SameSite=None</code> with no <code>Secure</code> to a login cookie any script can read.</p>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <label class="boxlabel" for="line">Your Set-Cookie line</label>
+    <textarea id="line" class="line" spellcheck="false" autocapitalize="off" autocomplete="off"
+      rows="3" placeholder="sid=abc123; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600"></textarea>
+    <div class="row">
+      <button type="button" class="btn" id="sample">Use a sample</button>
+      <button type="button" class="btn ghost" id="sample-bad">A risky one</button>
+      <button type="button" class="btn ghost" id="clear">Clear</button>
+      <span id="status" class="status" hidden></span>
+    </div>
+  </section>
+
+  <section class="panel two">
+    <div class="half">
+      <h2>The cookie</h2>
+      <dl id="breakdown" class="breakdown" hidden></dl>
+    </div>
+    <div class="half">
+      <h2>Flags</h2>
+      <ul id="warnings" class="warnings" aria-live="polite" hidden></ul>
+      <p id="allclear" class="allclear" hidden>Nothing to flag. This cookie is set about as tightly as it gets.</p>
+    </div>
+  </section>
+
+  <section class="panel cheat">
+    <h2>What each attribute does</h2>
+    <table class="cheat-table">
+      <tbody>
+        <tr><td><code>Secure</code></td><td>Only sent over HTTPS, so it can't be read off a plain-http connection.</td></tr>
+        <tr><td><code>HttpOnly</code></td><td>Hidden from page JavaScript (<code>document.cookie</code>), so an XSS bug can't steal it.</td></tr>
+        <tr><td><code>SameSite</code></td><td><code>Strict</code>, <code>Lax</code> (the default) or <code>None</code>: whether the cookie rides on cross-site requests. <code>None</code> must pair with <code>Secure</code>.</td></tr>
+        <tr><td><code>Max-Age</code> / <code>Expires</code></td><td>How long it lives. <code>Max-Age</code> is seconds and wins when both are set. Neither means a session cookie.</td></tr>
+        <tr><td><code>Domain</code></td><td>Set it and every subdomain gets the cookie. Leave it off to keep it to this exact host.</td></tr>
+        <tr><td><code>Partitioned</code></td><td>CHIPS: a separate jar per top-level site for embedded third-party use. Needs <code>Secure</code>.</td></tr>
+        <tr><td class="pref"><code>__Host-</code> / <code>__Secure-</code></td><td>Name prefixes the browser enforces. <code>__Secure-</code> needs <code>Secure</code>; <code>__Host-</code> also needs <code>Path=/</code> and no <code>Domain</code>.</td></tr>
+      </tbody>
+    </table>
+    <p class="cheat-note">The rules come from <a href="https://www.rfc-editor.org/rfc/rfc6265" rel="noopener">RFC 6265</a>, the cookie-prefixes and layered-cookies drafts, and what the browsers actually do with <code>SameSite</code> and CHIPS.</p>
+  </section>
+</main>
+
+<div id="crumb-dock" class="crumb-dock">
+  <button id="crumb" class="crumb" data-mood="calm" aria-describedby="crumb-bubble" type="button" title="Crumb">
+    <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+      <circle class="cookie" cx="32" cy="34" r="22" fill="#cf9b54" stroke="#a9772f" stroke-width="2"/>
+      <path class="bite" d="M54 20 a9 9 0 0 0 -9 9 a9 9 0 0 0 9 9 z" fill="var(--bg)"/>
+      <circle class="chip" cx="24" cy="28" r="3" fill="#5a3a1a"/>
+      <circle class="chip" cx="38" cy="38" r="3.4" fill="#5a3a1a"/>
+      <circle class="chip" cx="28" cy="44" r="2.4" fill="#5a3a1a"/>
+      <circle class="eye" cx="27" cy="34" r="2" fill="#2b2012"/>
+      <circle class="eye" cx="37" cy="34" r="2" fill="#2b2012"/>
+      <path class="mouth" d="M27 42 q5 3 10 0" stroke="#2b2012" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="crumb-bubble" class="crumb-bubble" role="status" aria-live="polite"></div>
+  <button id="crumb-hide" class="crumb-hide" type="button" aria-label="Hide Crumb">×</button>
+</div>
+
+<footer class="foot">
+  <p>Crumbwell reads a <code>Set-Cookie</code> header the way a browser does: the first <code>name=value</code> pair is the cookie, and each part after a semicolon is an attribute. It works out the real expiry (<code>Max-Age</code> wins over <code>Expires</code>, neither means a session cookie), reads <code>SameSite</code> as the browser treats it (missing means Lax), and flags the settings that cost people: <code>SameSite=None</code> or <code>Partitioned</code> with no <code>Secure</code>, a cookie with no <code>HttpOnly</code> that a script could read, and a <code>__Host-</code> or <code>__Secure-</code> name whose rules aren't met. Everything happens in your browser, and the page is served with a Content-Security-Policy that blocks every network connection, so a pasted cookie has nowhere to go.</p>
+</footer>
+
+<script src="src/core.js"></script>
+<script src="src/crumb.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
