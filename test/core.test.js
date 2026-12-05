@@ -172,3 +172,29 @@ test("inspect sets the status from the lifetime", function () {
 test("formatUTC prints a readable UTC date", function () {
   assert.strictEqual(C.formatUTC(NOW), "01 Jan 2024, 00:00 UTC");
 });
+
+test("splitLines keeps cookie lines and drops noise", function () {
+  var text = "Set-Cookie: a=1; Secure\n\nb=2; Path=/\nHTTP/1.1 200 OK\nContent-Type: text/html";
+  var lines = C.splitLines(text);
+  assert.deepStrictEqual(lines, ["Set-Cookie: a=1; Secure", "b=2; Path=/"]);
+});
+
+test("inspectAll inspects several cookies, one per line", function () {
+  var text = "a=1; Secure; HttpOnly\nb=2; SameSite=None";
+  var all = C.inspectAll(text, NOW);
+  assert.strictEqual(all.length, 2);
+  assert.strictEqual(all[0].name, "a");
+  assert.strictEqual(all[1].name, "b");
+  // the second one trips the SameSite=None/Secure rule
+  assert.ok(all[1].warnings.some(function (w) { return /None without Secure/.test(w.text); }));
+});
+
+test("inspectAll on one line returns a list of one", function () {
+  var all = C.inspectAll("a=1; Secure; HttpOnly", NOW);
+  assert.strictEqual(all.length, 1);
+  assert.strictEqual(all[0].name, "a");
+});
+
+test("inspectAll on empty text returns an empty list", function () {
+  assert.deepStrictEqual(C.inspectAll("   \n  "), []);
+});
