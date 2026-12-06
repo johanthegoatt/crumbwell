@@ -41,6 +41,48 @@
     return n;
   }
 
+  // RFC 6265 is strict about which characters a cookie name and value may hold,
+  // and browsers enforce it quietly: a cookie whose name has an illegal character
+  // is dropped, and a value is cut off or dropped. So a line that looks fine can
+  // simply never set the cookie. These helpers find the first offending character.
+
+  // Characters a cookie name may not contain: the RFC 2616 separators, plus space
+  // and tab. A name is otherwise any visible ASCII character.
+  var NAME_SEPARATORS = "()<>@,;:\\\"/[]?={} \t";
+
+  function describeChar(ch) {
+    var code = ch.charCodeAt(0);
+    if (ch === " ") return "a space";
+    if (ch === "\t") return "a tab";
+    if (code < 0x20 || code === 0x7f) return "a control character (0x" + code.toString(16) + ")";
+    if (code > 0x7f) return "a non-ASCII character (" + ch + ")";
+    return "a '" + ch + "'";
+  }
+
+  function badNameChar(name) {
+    for (var i = 0; i < name.length; i++) {
+      var ch = name[i], code = ch.charCodeAt(0);
+      if (code < 0x21 || code > 0x7e || NAME_SEPARATORS.indexOf(ch) !== -1) return ch;
+    }
+    return null;
+  }
+
+  function badValueChar(value) {
+    // A value may optionally be wrapped in one pair of double quotes; the quotes
+    // themselves are allowed there, so strip a matching pair before checking.
+    var v = value;
+    if (v.length >= 2 && v.charAt(0) === "\"" && v.charAt(v.length - 1) === "\"") v = v.slice(1, -1);
+    for (var i = 0; i < v.length; i++) {
+      var code = v.charCodeAt(i);
+      // cookie-octet: 0x21, 0x23-0x2B, 0x2D-0x3A, 0x3C-0x5B, 0x5D-0x7E. That rules
+      // out space, double quote, comma, semicolon, backslash, control and DEL.
+      var okChar = code === 0x21 || (code >= 0x23 && code <= 0x2b) || (code >= 0x2d && code <= 0x3a) ||
+        (code >= 0x3c && code <= 0x5b) || (code >= 0x5d && code <= 0x7e);
+      if (!okChar) return v.charAt(i);
+    }
+    return null;
+  }
+
   // Split one Set-Cookie line into name, value and a list of attributes. Always
   // returns an object; a line with no "=" in its first pair is still parsed so the
   // page can say what is wrong instead of throwing.
@@ -182,6 +224,19 @@
     out.status = life.expired ? "expired" : (life.kind === "session" ? "session" : "persistent");
 
     out.nameValueBytes = byteLength(parsed.name + "=" + parsed.value);
+
+    // Illegal characters in the name or value make the browser drop the cookie
+    // quietly, so check them before anything else (RFC 6265 section 4.1.1).
+    var badName = badNameChar(parsed.name);
+    if (parsed.name === "") {
+      warn("high", "There is no name before the =. A cookie needs a name=value pair, and the browser drops one with an empty name.");
+    } else if (badName != null) {
+      warn("high", "The cookie name contains " + describeChar(badName) + ", which a cookie name may not hold (RFC 6265). The browser drops a cookie whose name has an illegal character, so the cookie is never set.");
+    }
+    var badVal = badValueChar(parsed.value);
+    if (badVal != null) {
+      warn("warn", "The cookie value contains " + describeChar(badVal) + ", which is outside the characters a cookie value may hold (RFC 6265). The browser may drop the cookie or cut the value off there; wrap it in double quotes or percent-encode it.");
+    }
 
     // Name prefixes carry rules the browser enforces (cookie-prefixes draft).
     if (/^__Host-/.test(parsed.name)) {
