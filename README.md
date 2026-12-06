@@ -37,7 +37,10 @@ lists them) and Crumbwell reads each cookie into its own card.
   - a `__Host-` name that isn't `Secure`, sets a `Domain`, or isn't `Path=/`,
   - a `__Secure-` name that isn't `Secure`,
   - `Partitioned` (CHIPS) without `Secure`,
-  - an expiry in the past, an oversized cookie, and unknown attributes.
+  - an expiry in the past, an oversized cookie, and unknown attributes,
+  - an illegal character in the name (which makes the browser drop the cookie)
+    or in the value (which can drop it or cut it short), per the character rules
+    in [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265) section 4.1.1.
 
 ## Where the rules come from
 
