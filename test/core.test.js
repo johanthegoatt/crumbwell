@@ -198,3 +198,33 @@ test("inspectAll on one line returns a list of one", function () {
 test("inspectAll on empty text returns an empty list", function () {
   assert.deepStrictEqual(C.inspectAll("   \n  "), []);
 });
+
+test("inspect flags an illegal character in the cookie name", function () {
+  var r = C.inspect("sid name=abc; Path=/", NOW); // a space in the name
+  assert.ok(hasWarn(r, /name contains a space/));
+  assert.strictEqual(warnLevel(r, /name contains/), "high");
+});
+
+test("inspect flags a control character in the name", function () {
+  var r = C.inspect("si\td=abc", NOW); // a tab in the name
+  assert.ok(hasWarn(r, /name contains a tab/));
+});
+
+test("inspect flags an illegal character in the cookie value", function () {
+  var r = C.inspect("sid=a b c; Path=/", NOW); // spaces in the value
+  assert.ok(hasWarn(r, /value contains a space/));
+  assert.strictEqual(warnLevel(r, /value contains/), "warn");
+});
+
+test("inspect allows the double-quote wrapper around a value", function () {
+  // RFC 6265 lets a value be wrapped in double quotes; the quote characters
+  // themselves are then fine, while the content must still be cookie-octets.
+  var r = C.inspect('sid="abc123"; Path=/', NOW);
+  assert.ok(!hasWarn(r, /value contains/));
+});
+
+test("inspect accepts a normal name and value without complaint", function () {
+  var r = C.inspect("sid=abc123; Path=/; Secure", NOW);
+  assert.ok(!hasWarn(r, /name contains/));
+  assert.ok(!hasWarn(r, /value contains/));
+});
